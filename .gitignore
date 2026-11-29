@@ -1,5 +1,9 @@
 /target
+**/target
 /references
 node_modules
+**/node_modules
 dist
 *.pdb
+*.log
+.DS_Store

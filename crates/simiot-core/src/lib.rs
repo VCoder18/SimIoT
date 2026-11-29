@@ -1,10 +1,17 @@
-#[derive(Debug, Clone)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Element {
     Resistor { a: usize, b: usize, r: f64 },
+    Capacitor { a: usize, b: usize, c: f64 },
+    Inductor { a: usize, b: usize, l: f64 },
     VoltageSource { a: usize, b: usize, v: f64 },
+    CurrentSource { a: usize, b: usize, i: f64 },
+    Ground { node: usize },
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Netlist {
     pub num_nodes: usize,
     pub elements: Vec<Element>,
@@ -27,12 +34,24 @@ pub fn solve_dc(netlist: &Netlist) -> Vec<f64> {
 
     // Resistors
     for e in &netlist.elements {
-        if let Element::Resistor { a: i, b: j, r } = e {
-            let g = 1.0 / r;
-            a[*i][*i] += g;
-            a[*j][*j] += g;
-            a[*i][*j] -= g;
-            a[*j][*i] -= g;
+        match e {
+            Element::Resistor { a: i, b: j, r } => {
+                let g = 1.0 / r;
+                a[*i][*i] += g; a[*j][*j] += g;
+                a[*i][*j] -= g; a[*j][*i] -= g;
+            }
+            Element::Capacitor { .. } => {}
+            Element::Inductor { a: i, b: j, .. } => {
+                let g = 1e9;
+                a[*i][*i] += g; a[*j][*j] += g;
+                a[*i][*j] -= g; a[*j][*i] -= g;
+            }
+            Element::CurrentSource { a: i, b: j, i: cur } => {
+                b[*i] += *cur;
+                b[*j] -= *cur;
+            }
+            Element::Ground { .. } => {}
+            Element::VoltageSource { .. } => {}
         }
     }
 
@@ -41,10 +60,8 @@ pub fn solve_dc(netlist: &Netlist) -> Vec<f64> {
     for e in &netlist.elements {
         if let Element::VoltageSource { a: i, b: j, v } = e {
             let k = netlist.num_nodes + vs_idx;
-            a[*i][k] += 1.0;
-            a[*j][k] -= 1.0;
-            a[k][*i] += 1.0;
-            a[k][*j] -= 1.0;
+            a[*i][k] += 1.0; a[*j][k] -= 1.0;
+            a[k][*i] += 1.0; a[k][*j] -= 1.0;
             b[k] += *v;
             vs_idx += 1;
         }
@@ -115,5 +132,33 @@ mod tests {
             "Expected 5.0 V, got {} V",
             x[2]
         );
+    }
+    #[test]
+    fn current_source() {
+        let netlist = Netlist {
+            num_nodes: 2,
+            elements: vec![
+                Element::CurrentSource { a: 1, b: 0, i: 0.01 },
+                Element::Resistor { a: 1, b: 0, r: 100.0 },
+            ],
+        };
+        let x = solve_dc(&netlist);
+        assert!((x[1] - 1.0).abs() < 1e-9);
+    }
+    #[test]
+    fn serde_roundtrip() {
+        let netlist = Netlist {
+            num_nodes: 3,
+            elements: vec![
+                Element::VoltageSource { a: 1, b: 0, v: 10.0 },
+                Element::Resistor { a: 1, b: 2, r: 1000.0 },
+                Element::Resistor { a: 2, b: 0, r: 1000.0 },
+            ],
+        };
+        let json = serde_json::to_string(&netlist).unwrap();
+        let back: Netlist = serde_json::from_str(&json).unwrap();
+        let a = solve_dc(&netlist);
+        let b = solve_dc(&back);
+        assert_eq!(a, b);
     }
 }
