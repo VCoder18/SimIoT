@@ -12,6 +12,7 @@ export function CircuitNode({ data }: NodeProps) {
         className="!h-3 !w-3 !border-2 !border-primary !bg-background"
       />
       <div>{String(data.label)}</div>
+      { data.value ? <div className="text-muted-foreground">{String(data.value)}</div> : null }
       <Handle
         type="source"
         position={Position.Right}

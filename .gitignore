@@ -1,6 +1,7 @@
 /target
 **/target
 /references
+/plans
 node_modules
 **/node_modules
 dist

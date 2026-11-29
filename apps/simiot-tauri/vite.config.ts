@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 // @ts-expect-error type error without @types/node package
@@ -12,6 +12,14 @@ export default defineConfig(() => ({
     alias: {
       "@": "/src",
     },
+  },
+
+  test: {
+    // No DOM: everything under src/lib is pure, and a component test would need
+    // jsdom plus a React Flow store to render handles. Add that when a component
+    // outlives P1.
+    environment: "node",
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
