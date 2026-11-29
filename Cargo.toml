@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["crates/simiot-core", "crates/simiot-solver", "apps/simiot-tauri/src-tauri"]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-or-later"
