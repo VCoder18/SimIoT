@@ -7,13 +7,15 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import type { Netlist } from "./netlist";
+import type { Schematic, Solved } from "./schematic";
 
-/**
- * Solves the DC operating point.
- *
- * Returns one voltage per net, followed by one branch current per voltage
- * source — positive when current flows from `a` to `b` inside the source.
- */
+/** Hands the drawing to Rust, which owns every net number. */
+export async function solveSchematic(schematic: Schematic): Promise<Solved> {
+  return invoke<Solved>("solve_schematic", { schematic });
+}
+
+/** Hands the drawing to Rust, which owns every net number. */
+
 export async function solveDc(netlist: Netlist): Promise<number[]> {
   return invoke<number[]>("solve_netlist", { netlist });
 }
