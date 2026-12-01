@@ -1,5 +1,5 @@
 /**
- * Wire format for the Rust solver, mirroring `simiot_core::netlist`.
+ * Wire format for the Rust solver, mirroring `symbiot_core::netlist`.
  *
  * Every string here is part of the IPC contract: serde tags variants with `kind`
  * in snake_case, so a rename in Rust breaks these types without a compile error.

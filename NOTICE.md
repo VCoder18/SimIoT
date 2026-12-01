@@ -1,7 +1,7 @@
 # NOTICE
 
-SimIoT — an offline circuit and embedded-system simulator.
-Copyright (C) 2026 SimIoT contributors.
+SymbIoT — an offline circuit and embedded-system simulator.
+Copyright (C) 2026 SymbIoT contributors.
 
 This program is free software: you can redistribute it and/or modify it under the
 terms of the GNU General Public License as published by the Free Software
@@ -28,8 +28,8 @@ apply when it is, so provenance is never reconstructed from memory.
 ## Runtime dependencies
 
 Rust crates and npm packages keep their own licences. The resolved list is in
-`Cargo.lock` and `apps/simiot-tauri/package-lock.json`; the npm side is
-enumerated in `apps/simiot-tauri/package.json`.
+`Cargo.lock` and `apps/symbiot-tauri/package-lock.json`; the npm side is
+enumerated in `apps/symbiot-tauri/package.json`.
 
 Direct Rust dependencies at the time of writing:
 
@@ -45,7 +45,7 @@ cargo license
 ```
 
 ```powershell
-cd apps/simiot-tauri
+cd apps/symbiot-tauri
 npx license-checker --summary
 ```
 

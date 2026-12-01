@@ -1,4 +1,4 @@
-use simiot_core::{solve_dc, Element, Netlist, SolveError};
+use symbiot_core::{solve_dc, Element, Netlist, SolveError};
 
 /// Integrates with backward Euler, returning `steps + 1` frames: frame 0 is the
 /// initial state (all nets at 0 V, an uncharged capacitor bank) and each later

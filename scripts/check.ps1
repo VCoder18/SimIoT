@@ -1,4 +1,4 @@
-# SimIoT gate. Run before every commit and at the end of every phase.
+# SymbIoT gate. Run before every commit and at the end of every phase.
 #
 # Checks the engine crates and type-checks and unit-tests the app, but
 # deliberately does not build the Tauri binary: `cargo test` on the two engine
@@ -25,11 +25,11 @@ function Invoke-Step {
     if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE)" }
 }
 
-Invoke-Step "cargo test (engine)"   { cargo test -p simiot-core -p simiot-solver }
-Invoke-Step "cargo clippy (engine)" { cargo clippy -p simiot-core -p simiot-solver -- -D warnings }
-Invoke-Step "cargo check (tauri)"   { cargo check -p simiot-tauri }
+Invoke-Step "cargo test (engine)"   { cargo test -p symbiot-core -p symbiot-solver }
+Invoke-Step "cargo clippy (engine)" { cargo clippy -p symbiot-core -p symbiot-solver -- -D warnings }
+Invoke-Step "cargo check (tauri)"   { cargo check -p symbiot-tauri }
 
-Push-Location "apps/simiot-tauri"
+Push-Location "apps/symbiot-tauri"
 try {
     Invoke-Step "tsc (app)" { & ".\node_modules\.bin\tsc.cmd" -p tsconfig.json }
     Invoke-Step "vitest (app)" { & ".\node_modules\.bin\vitest.cmd" run }

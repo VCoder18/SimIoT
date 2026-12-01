@@ -99,7 +99,7 @@ export default function App() {
   return (
     <div className="flex h-screen w-screen flex-col bg-background text-foreground">
       <header className="flex items-center gap-3 border-b px-4 py-2">
-        <h1 className="text-lg font-semibold">SimIoT</h1>
+        <h1 className="text-lg font-semibold">SymbIoT</h1>
         <div className="flex gap-1">
           <Button onClick={() => addNode("Resistor")} size="sm" variant="outline">+ R</Button>
           <Button onClick={() => addNode("Capacitor")} size="sm" variant="outline">+ C</Button>

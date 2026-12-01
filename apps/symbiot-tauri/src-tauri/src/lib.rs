@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use serde::Serialize;
-use simiot_core::{build, solve_dc, Netlist, Schematic};
-use simiot_solver::solve_transient;
+use symbiot_core::{build, solve_dc, Netlist, Schematic};
+use symbiot_solver::solve_transient;
 
 /// What the canvas needs to colour nets and to read a voltage at a pin.
 #[derive(Serialize)]

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    simiot_tauri_lib::run()
+    symbiot_tauri_lib::run()
 }

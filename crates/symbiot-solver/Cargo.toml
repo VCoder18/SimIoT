@@ -1,8 +1,8 @@
 [package]
-name = "simiot-solver"
+name = "symbiot-solver"
 version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-simiot-core = { path = "../simiot-core" }
+symbiot-core = { path = "../symbiot-core" }

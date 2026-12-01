@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/simiot-core", "crates/simiot-solver", "apps/simiot-tauri/src-tauri"]
+members = ["crates/symbiot-core", "crates/symbiot-solver", "apps/symbiot-tauri/src-tauri"]
 
 [workspace.package]
 edition = "2021"

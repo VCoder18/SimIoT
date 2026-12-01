@@ -1,6 +1,6 @@
 /**
  * The authored form: components with pins, wires between pins. Mirrors
- * `simiot_core::schematic`. Nothing here is a net index — numbering is Rust's
+ * `symbiot_core::schematic`. Nothing here is a net index — numbering is Rust's
  * business, and `pin.index` is a position on the component.
  */
 export type Kind =
