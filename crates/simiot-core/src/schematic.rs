@@ -75,6 +75,7 @@ pub enum BuildError {
     UnknownComponent(ComponentId),
     PinOutOfRange(Pin),
     UnconnectedPin(Pin),
+    NoGround,
     Solve(SolveError),
 }
 
@@ -85,6 +86,7 @@ impl std::fmt::Display for BuildError {
             BuildError::UnknownComponent(id) => write!(f, "no component with id {id}"),
             BuildError::PinOutOfRange(pin) => write!(f, "component {} has no pin {}", pin.component, pin.index),
             BuildError::UnconnectedPin(pin) => write!(f, "pin {} of {} is not wired to anything", pin.index, pin.component),
+            BuildError::NoGround => write!(f, "the schematic has no ground symbol"),
             BuildError::Solve(error) => error.fmt(f),
         }
     }
@@ -121,10 +123,10 @@ impl Sets {
 
 /// Resolves wires into nets and produces the netlist the solver consumes.
 ///
-/// Nets are renumbered densely from `0` and the net holding `ground` becomes `0`.
-/// Numbering follows component order, so the same schematic always yields the
-/// same indices.
-pub fn build(schematic: &Schematic, ground: &Pin) -> Result<Built, BuildError> {
+/// Nets are renumbered densely from `0` and every ground symbol's net becomes
+/// `0`. Numbering follows component order, so the same schematic always yields
+/// the same indices.
+pub fn build(schematic: &Schematic) -> Result<Built, BuildError> {
     let mut position: HashMap<&str, usize> = HashMap::with_capacity(schematic.components.len());
     let mut offsets = Vec::with_capacity(schematic.components.len());
     let mut pins = 0usize;
@@ -149,6 +151,9 @@ pub fn build(schematic: &Schematic, ground: &Pin) -> Result<Built, BuildError> {
     }
 
     for (at, component) in schematic.components.iter().enumerate() {
+        if component.kind == Kind::Ground {
+            continue;
+        }
         for pin in 0..component.kind.pins() {
             if !touched[offsets[at] + pin as usize] {
                 return Err(BuildError::UnconnectedPin(Pin {
@@ -159,7 +164,23 @@ pub fn build(schematic: &Schematic, ground: &Pin) -> Result<Built, BuildError> {
         }
     }
 
-    let ground_root = sets.find(slot(schematic, &position, &offsets, ground)?);
+    let grounds: Vec<usize> = schematic
+        .components
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.kind == Kind::Ground)
+        .map(|(at, _)| offsets[at])
+        .collect();
+
+    let ground_root = match grounds.split_first() {
+        Some((first, rest)) => {
+            for other in rest {
+                sets.union(*first, *other);
+            }
+            sets.find(*first)
+        }
+        None => return Err(BuildError::NoGround),
+    };
 
     let mut number: HashMap<usize, usize> = HashMap::new();
     let mut next = 1usize;
