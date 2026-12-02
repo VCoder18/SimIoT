@@ -10,6 +10,7 @@ mod netlist;
 mod schematic;
 
 pub use error::SolveError;
-pub use mna::solve_dc;
+pub use linalg::{DenseSolver, LinearSolver};
+pub use mna::{solve_dc, solve_dc_with};
 pub use netlist::{Element, Netlist};
 pub use schematic::{build, BuildError, Built, Component, ComponentId, Kind, Pin, Schematic, Wire};

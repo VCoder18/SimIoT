@@ -29,8 +29,24 @@ impl Element {
             | Element::CurrentSource { a, b, .. } => (*a, *b),
         }
     }
+
+    /// The voltage this element pins across itself, if its current is a matrix
+    /// unknown. A source pins its value; an inductor pins zero, because a short
+    /// is a branch row and not a conductance.
+    pub fn branch_voltage(&self) -> Option<f64> {
+        match self {
+            Element::VoltageSource { v, .. } => Some(*v),
+            Element::Inductor { .. } => Some(0.0),
+            _ => None,
+        }
+    }
 }
 
+/// The circuit the solver consumes.
+///
+/// Solution layout, fixed here so every caller agrees: one voltage per net with
+/// ground pinned at index 0, then one current per branch-carrying element in
+/// netlist order.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Netlist {
     pub num_nodes: usize,
@@ -60,6 +76,14 @@ impl Netlist {
             }
         }
         Ok(())
+    }
+
+    /// How many current unknowns follow the node voltages in the solution.
+    pub fn num_branches(&self) -> usize {
+        self.elements
+            .iter()
+            .filter(|element| element.branch_voltage().is_some())
+            .count()
     }
 }
 

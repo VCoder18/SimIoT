@@ -40,6 +40,23 @@ fn element_referencing_missing_node_is_rejected() {
 }
 
 #[test]
+fn branch_count_covers_sources_and_inductors() {
+    // Only the elements that pin a voltage own a current unknown.
+    // Capacitors are companions and current sources inject; neither gets a row.
+    let netlist = Netlist {
+        num_nodes: 3,
+        elements: vec![
+            Element::Resistor { a: 1, b: 2, r: 1000.0 },
+            Element::Inductor { a: 1, b: 2, l: 1e-3 },
+            Element::Capacitor { a: 2, b: 0, c: 1e-6 },
+            Element::VoltageSource { a: 1, b: 0, v: 10.0 },
+            Element::CurrentSource { a: 2, b: 0, i: 0.01 },
+        ],
+    };
+    assert_eq!(netlist.num_branches(), 2);
+}
+
+#[test]
 fn serde_roundtrip_preserves_the_solution() {
     let netlist = Netlist {
         num_nodes: 3,

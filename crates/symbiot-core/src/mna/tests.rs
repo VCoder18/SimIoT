@@ -52,7 +52,7 @@ fn inductor_is_a_short_at_dc() {
     };
     let x = solve_dc(&netlist).unwrap();
     assert!(
-        x[2].abs() < 1e-3,
+        x[2].abs() < 1e-12,
         "inductor should short node 2, got {} V",
         x[2]
     );
@@ -102,5 +102,62 @@ fn source_branch_current_is_reported() {
         (x[3] + 0.005).abs() < 1e-9,
         "branch current should be -5 mA, got {} A",
         x[3]
+    );
+}
+
+#[test]
+fn branches_follow_netlist_order() {
+    // The inductor is listed first, so it owns the earlier slot: branches are numbered by element order, not by kind.
+    // 10 V across 1 k means 10 mA falls through the inductor from a to b, and the source reads -10 mA.
+    let netlist = Netlist {
+        num_nodes: 3,
+        elements: vec![
+            Element::Inductor { a: 1, b: 2, l: 1e-3 },
+            Element::VoltageSource { a: 1, b: 0, v: 10.0 },
+            Element::Resistor { a: 2, b: 0, r: 1000.0 },
+        ],
+    };
+    let x = solve_dc(&netlist).unwrap();
+    assert!(
+        (x[3] - 0.01).abs() < 1e-9,
+        "inductor branch current should be 10 mA, got {} A",
+        x[3]
+    );
+    assert!(
+        (x[4] + 0.01).abs() < 1e-9,
+        "source branch current should be -10 mA, got {} A",
+        x[4]
+    );
+}
+
+#[test]
+fn a_circuit_of_nothing_but_ground_solves_to_zero() {
+    // Ground is the only net, so the matrix is empty and the answer is the ground slot in its own.
+    let netlist = Netlist {
+        num_nodes: 1,
+        elements: vec![],
+    };
+    assert_eq!(solve_dc(&netlist).unwrap(), vec![0.0]);
+}
+
+#[test]
+fn solve_dc_with_uses_the_supplied_linear_solver() {
+    // Two nets after ground plus one source branch is a 3x3 matrix,
+    // and the returned vector puts the ground slot back in front of it.
+    struct Fixed;
+    impl LinearSolver for Fixed {
+        fn solve(&self, matrix: &[Vec<f64>], rhs: &[f64]) -> Result<Vec<f64>, SolveError> {
+            assert_eq!(matrix.len(), 3);
+            assert_eq!(rhs.len(), 3);
+            Ok(vec![1.0, 2.0, 3.0])
+        }
+    }
+    let netlist = Netlist {
+        num_nodes: 3,
+        elements: vec![Element::VoltageSource { a: 1, b: 0, v: 10.0 }],
+    };
+    assert_eq!(
+        solve_dc_with(&netlist, &Fixed).unwrap(),
+        vec![0.0, 1.0, 2.0, 3.0]
     );
 }

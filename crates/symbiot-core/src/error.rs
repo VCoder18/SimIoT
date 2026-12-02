@@ -8,10 +8,21 @@ pub enum SolveError {
     /// return NaN as if it were an answer.
     ShortCircuit { element: usize },
     /// No usable pivot at `index`: a net is floating, or two sources disagree.
-    /// Indices below `num_nodes` are nets; the rest are voltage sources.
+    /// Indices below `num_nodes` are nets; the rest are branch currents.
     Singular { index: usize },
     /// `dt` must be positive and finite for the companion model to exist.
     InvalidTimestep,
+}
+
+impl SolveError {
+    /// The matrix is the solution vector without ground's row, so matrix row `r`
+    /// names solution index `r + 1`. Only `Singular` carries a row number.
+    pub(crate) fn into_solution_index(self) -> Self {
+        match self {
+            SolveError::Singular { index } => SolveError::Singular { index: index + 1 },
+            other => other,
+        }
+    }
 }
 
 impl std::fmt::Display for SolveError {

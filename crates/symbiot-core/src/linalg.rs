@@ -10,6 +10,28 @@ use crate::error::SolveError;
 /// relative is a numerics change and belongs with P2.
 const PIVOT_EPSILON: f64 = 1e-12;
 
+/// The seam between assembling a circuit and solving the matrix it produced.
+///
+/// A solver reports `Singular` with a matrix row index.
+/// The caller translates it to a solution index, because the matrix has no ground row.
+pub trait LinearSolver {
+    /// Solves `matrix * x = rhs`. Both arguments are read, not consumed, so a
+    /// caller that wants to keep its assembly can.
+    fn solve(&self, matrix: &[Vec<f64>], rhs: &[f64]) -> Result<Vec<f64>, SolveError>;
+}
+
+/// Gaussian elimination with partial pivoting: the default until a measurement
+/// says a factored or sparser solver pays for itself.
+pub struct DenseSolver;
+
+impl LinearSolver for DenseSolver {
+    fn solve(&self, matrix: &[Vec<f64>], rhs: &[f64]) -> Result<Vec<f64>, SolveError> {
+        let mut matrix = matrix.to_vec();
+        let mut rhs = rhs.to_vec();
+        gaussian_solve(&mut matrix, &mut rhs)
+    }
+}
+
 /// Solves `matrix * x = rhs` by Gaussian elimination with partial pivoting.
 /// Both arguments are consumed and left in reduced form.
 pub(crate) fn gaussian_solve(
