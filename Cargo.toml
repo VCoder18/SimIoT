@@ -4,7 +4,7 @@ members = ["crates/symbiot-core", "crates/symbiot-solver", "apps/symbiot-tauri/s
 
 [workspace.package]
 edition = "2021"
-license = "GPL-3.0-or-later"
+license = "MIT OR Apache-2.0"
 
 # Read the optimization guideline for more details:
 # https://tauri.app/concept/size/#cargo-configuration
