@@ -14,12 +14,6 @@ export async function solveSchematic(schematic: Schematic): Promise<Solved> {
   return invoke<Solved>("solve_schematic", { schematic });
 }
 
-/** Hands the drawing to Rust, which owns every net number. */
-
-export async function solveDc(netlist: Netlist): Promise<number[]> {
-  return invoke<number[]>("solve_netlist", { netlist });
-}
-
 /** Integrates `steps` of `dt` seconds and returns `steps + 1` frames. */
 export async function runTransient(
   netlist: Netlist,

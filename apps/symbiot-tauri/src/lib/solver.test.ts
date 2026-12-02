@@ -5,7 +5,7 @@ const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 import type { Netlist } from "./netlist";
-import { runTransient, solveDc } from "./solver";
+import { runTransient } from "./solver";
 
 /** A 10 V source across two 1 k resistors: nets 0, 1, 2 and midpoint at 5 V. */
 const divider: Netlist = {
@@ -19,27 +19,6 @@ const divider: Netlist = {
 
 beforeEach(() => {
   invoke.mockReset();
-});
-
-describe("solveDc", () => {
-  it("sends the netlist to the solve_netlist command", async () => {
-    invoke.mockResolvedValue([0, 10, 5]);
-
-    const volts = await solveDc(divider);
-
-    expect(invoke).toHaveBeenCalledWith("solve_netlist", { netlist: divider });
-    expect(volts).toEqual([0, 10, 5]);
-  });
-
-  it("passes the solver's error message through unchanged", async () => {
-    // Tauri rejects with the string the Rust command returned, so the UI can
-    // show it verbatim instead of "something went wrong".
-    invoke.mockRejectedValue("no ground node: the circuit is empty");
-
-    await expect(solveDc({ num_nodes: 0, elements: [] })).rejects.toBe(
-      "no ground node: the circuit is empty",
-    );
-  });
 });
 
 describe("runTransient", () => {

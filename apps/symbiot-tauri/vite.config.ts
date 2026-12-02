@@ -15,9 +15,9 @@ export default defineConfig(() => ({
   },
 
   test: {
-    // No DOM: everything under src/lib is pure, and a component test would need
-    // jsdom plus a React Flow store to render handles. Add that when a component
-    // outlives P1.
+    // No DOM: every test is pure `src/lib`. A component test needs jsdom and a
+    // rendered tree; add both when a component's behaviour stops being covered
+    // by the pure modules underneath it.
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
   },

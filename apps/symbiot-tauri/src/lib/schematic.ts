@@ -60,3 +60,24 @@ export function pinVoltage(solved: Solved, pin: Pin): number {
   const volts: number | undefined = solved.voltages[net];
   return volts ?? Number.NaN;
 }
+
+/** Component id prefixes. The toolbar upper-cases them into labels. */
+export const PREFIX: Record<Kind, string> = {
+  resistor: "r",
+  capacitor: "c",
+  inductor: "l",
+  voltage_source: "v",
+  current_source: "i",
+  ground: "g",
+};
+
+/**
+ * The lowest free `prefixN`. Counting from the list length collides after a
+ * delete in the middle; scanning cannot.
+ */
+export function nextId(kind: Kind, existing: { id: string }[]): string {
+  const prefix = PREFIX[kind];
+  let n = 1;
+  while (existing.some((item) => item.id === `${prefix}${n}`)) n += 1;
+  return `${prefix}${n}`;
+}
