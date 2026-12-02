@@ -1,9 +1,73 @@
-use symbiot_core::{solve_dc, Element, Netlist, SolveError};
+//! Transient simulation: the circuit, integrated forward in time.
+//!
+//! `symbiot-core` answers "what is the operating point now"; this crate answers
+//! "what happens next". Matrix work and element physics stay in core. The time
+//! loop, the integration coefficients and the element history live here.
 
-/// Integrates with backward Euler, returning `steps + 1` frames: frame 0 is the
-/// initial state (all nets at 0 V, an uncharged capacitor bank) and each later
-/// frame is the solution after one `dt`. A zero-farad capacitor is skipped as an
-/// open circuit.
+mod companion;
+mod integrator;
+mod state;
+mod time;
+mod run;
+
+use symbiot_core::{solve_dc, Netlist, SolveError};
+
+pub use integrator::{BackwardEuler, Coefficients, Integrator, Trapezoidal};
+pub use run::{Frame, Plan, Recorder, VecRecorder};
+pub use time::Time;
+
+/// Integrates `netlist` for `plan.steps` steps, handing each solved instant to
+/// `recorder`.
+///
+/// Frame 0 is the initial condition, before any solve: every net at 0 V and an
+/// uncharged set of reactive elements. Each later frame is the solution one
+/// `plan.dt` after the one before it.
+///
+/// A step is a pure transition — `history_after` takes the old state and returns
+/// a new one — so a step-size policy that rejects a step can retry from the state
+/// it started with. Nothing in the loop mutates history in place.
+pub fn simulate(
+    netlist: &Netlist,
+    plan: Plan,
+    method: &dyn Integrator,
+    recorder: &mut dyn Recorder,
+) -> Result<(), SolveError> {
+    netlist.validate()?;
+
+    let dt = plan.dt.as_seconds();
+    if !dt.is_finite() || dt <= 0.0 {
+        return Err(SolveError::InvalidTimestep);
+    }
+    let coefficients = method.coefficients(dt);
+
+    let mut t = Time::ZERO;
+    let mut history = state::cold(netlist.elements.len());
+
+    // The first frame has to be as wide as the solved ones,
+    // and a reactive element that became a conductance lost its branch row
+    // so the width comes from the companion netlist, not from the original.
+    let cold_step = companion::step_netlist(netlist, &history, coefficients);
+    recorder.record(Frame {
+        t,
+        x: vec![0.0; netlist.num_nodes + cold_step.num_branches()],
+    });
+
+    for _ in 0..plan.steps {
+        let step = companion::step_netlist(netlist, &history, coefficients);
+        let x = solve_dc(&step)?;
+        history = companion::history_after(netlist, &history, &x, coefficients);
+        t = t + plan.dt;
+        recorder.record(Frame { t, x });
+    }
+
+    Ok(())
+}
+
+/// Backward Euler at a fixed step, returning raw solution vectors: the `f64`
+/// entry point the Tauri command still speaks.
+///
+/// New code should call [`simulate`] with a [`Plan`]; this exists so the IPC
+/// signature and its four tests do not have to move in the same commit.
 pub fn solve_transient(
     netlist: &Netlist,
     dt: f64,
@@ -12,33 +76,18 @@ pub fn solve_transient(
     if !dt.is_finite() || dt <= 0.0 {
         return Err(SolveError::InvalidTimestep);
     }
-    netlist.validate()?;
 
-    // Backward Euler companion model for capacitors
-    let mut results = Vec::with_capacity(steps + 1);
-    let mut v_prev = vec![0.0; netlist.num_nodes];
-
-    // t = 0
-    results.push(v_prev.clone());
-
-    for _ in 0..steps {
-        let mut companion = netlist.clone();
-        for e in &netlist.elements {
-            if let Element::Capacitor { a, b, c } = e {
-                if *c == 0.0 {
-                    continue;
-                }
-                let g = c / dt;
-                let i_eq = g * (v_prev[*a] - v_prev[*b]);
-                companion.elements.push(Element::Resistor { a: *a, b: *b, r: 1.0 / g });
-                companion.elements.push(Element::CurrentSource { a: *a, b: *b, i: i_eq });
-            }
-        }
-        let x = solve_dc(&companion)?;
-        v_prev.copy_from_slice(&x[..netlist.num_nodes]);
-        results.push(x);
-    }
-    Ok(results)
+    let mut recorder = VecRecorder::default();
+    simulate(
+        netlist,
+        Plan {
+            dt: Time::from_seconds(dt),
+            steps,
+        },
+        &BackwardEuler,
+        &mut recorder,
+    )?;
+    Ok(recorder.frames.into_iter().map(|frame| frame.x).collect())
 }
 
 #[cfg(test)]
